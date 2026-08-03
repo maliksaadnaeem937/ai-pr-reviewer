@@ -1,0 +1,15 @@
+fastapi
+uvicorn[standard]
+
+langchain
+langgraph
+
+langchain-google-genai
+
+python-dotenv
+
+pydantic
+
+mcp>=1.28,<2
+
+httpx
