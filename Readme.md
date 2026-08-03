@@ -90,3 +90,4 @@ The poller starts automatically on app startup and checks the configured `OWNER`
 - [x] Post summary comment to PR
 - [x] Dockerized
 
+![PR Reviewer LangGraph Flow](images/pr_reviewer_langgraph_flow.png)
