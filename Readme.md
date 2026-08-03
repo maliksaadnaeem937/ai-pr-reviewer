@@ -89,7 +89,4 @@ The poller starts automatically on app startup and checks the configured `OWNER`
 - [x] Per-file review fan-out
 - [x] Post summary comment to PR
 - [x] Dockerized
-- [ ] Inline per-line review comments
-- [ ] Multi-repo support (currently single `OWNER`/`REPO` from settings)
-- [ ] Persistent `reviewed_prs` tracking (currently in-memory, resets on restart)
-- [ ] Manual `/review` endpoint (removed in current router — only `/get-tools` present)
+
