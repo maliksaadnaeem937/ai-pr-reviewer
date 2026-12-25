@@ -1,6 +1,6 @@
 from langchain_core.runnables import RunnableConfig
 from .state import ReviewState
-import json
+from .results import normalize, summarize_files
 async def fetch_pr_meta(state: ReviewState, config: RunnableConfig):
     client = config["configurable"]["mcp_client"]
     meta = await client.call_tool(
@@ -70,7 +70,7 @@ async def understand_pr(state: ReviewState, config: RunnableConfig):
 
 Title: {state['pull_request'].get('title')}
 Description: {state['pull_request'].get('body', 'none')}
-Commits: {[c['message'] for c in state['pr_context'].get('commits', [])]}
+Commits: {[c.get('message') or (c.get('commit') or {}).get('message','') for c in state['pr_context'].get('commits', [])]}
 Files changed: {[f['filename'] for f in state['changed_files']]}
 """
     response = await llm.ainvoke(prompt)
@@ -94,6 +94,8 @@ def dispatch_reviews(state: ReviewState):
 
 async def review_single_file(payload, config: RunnableConfig):
     file = payload["file"]
+    if not file.get("patch"):
+        return {"file_reviews":[{"filename":file["filename"],"issues":[],"skipped":"No patch available"}]}
     prompt = f"""Review this code diff for bugs, security issues, and quality problems.
 PR intent: {payload['intent']}
 
@@ -105,23 +107,17 @@ Respond as JSON: {{"filename": "...", "issues": [{{"severity": "low|medium|high"
 If no issues, return empty issues list.
 """
     response = await llm.ainvoke(prompt)
-    try:
-        review = json.loads(response.content.strip().strip("```json").strip("```"))
-    except json.JSONDecodeError:
-        review = {"filename": file["filename"], "issues": [], "raw": response.content}
-
+    review = normalize(file["filename"], response.content)
     return {"file_reviews": [review]}
 
 
 async def summarize(state: ReviewState, config: RunnableConfig):
-    total_issues = sum(len(r.get("issues", [])) for r in state["file_reviews"])
+
     return {
         "summary": {
             "pr_number": state["pr_number"],
             "intent": state["pr_context"].get("intent_summary", ""),
-            "files_reviewed": len(state["file_reviews"]),
-            "total_issues": total_issues,
-            "file_reviews": state["file_reviews"],
+            **summarize_files(state["file_reviews"]),
         }
     }
 
@@ -135,13 +131,15 @@ async def post_review(state: ReviewState, config: RunnableConfig):
         "",
         f"**Intent:** {summary['intent']}",
         "",
-        f"**Files reviewed:** {summary['files_reviewed']} | **Issues found:** {summary['total_issues']}",
+        f"**Files reviewed:** {summary['files_reviewed']} | **Skipped:** {summary['files_skipped']} | **Issues found:** {summary['total_issues']}",
         "",
     ]
 
     for review in summary["file_reviews"]:
         lines.append(f"### `{review['filename']}`")
-        if not review.get("issues"):
+        if review.get("skipped"):
+            lines.append("Skipped — " + review["skipped"])
+        elif not review.get("issues"):
             lines.append("No issues found.")
         for issue in review.get("issues", []):
             lines.append(f"- **[{issue['severity'].upper()}]** {issue['comment']}")

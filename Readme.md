@@ -1,5 +1,12 @@
 # AI Code Reviewer
 
+![Local review preview with two reviewed files and one skipped file](review.png)
+
+### Preview review coverage
+
+Run `python preview.py example.json review.html` from `backend` and open the HTML file. The example uses fictional data. Substitute a saved graph summary to inspect real results without posting a comment. Files with missing patches or malformed model output count as skipped. Run `python -m unittest test_results` to test normalization and coverage totals.
+
+
 Automated pull request reviewer built with FastAPI, LangGraph, and the GitHub MCP server. Polls a repo for open PRs, runs a multi-stage analysis pipeline (parallel data fetch → intent understanding → per-file review), and posts the results as a comment on the PR.
 
 ## How it works

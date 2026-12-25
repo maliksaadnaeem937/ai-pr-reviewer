@@ -1,0 +1,24 @@
+{
+  "pr_number": 42,
+  "intent": "Add filtering to the project library",
+  "file_reviews": [
+    {
+      "filename": "src/filters.ts",
+      "issues": [
+        {
+          "severity": "medium",
+          "comment": "Reset the page number when filters change to avoid empty results."
+        }
+      ]
+    },
+    {
+      "filename": "src/library.tsx",
+      "issues": []
+    },
+    {
+      "filename": "assets/cover.png",
+      "issues": [],
+      "skipped": "No patch available"
+    }
+  ]
+}
